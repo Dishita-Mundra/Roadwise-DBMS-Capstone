@@ -1,0 +1,6 @@
+{
+  "name": "RoadWise",
+  "description": "Smart Traffic Violation & Challan Management Platform – digital challans, vehicle records, transparent disputes, and civic traffic analytics.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

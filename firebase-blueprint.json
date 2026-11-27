@@ -1,0 +1,148 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User account and profile for RoadWise platform",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 150 },
+        "name": { "type": "string", "maxLength": 100 },
+        "role": { "type": "string", "enum": ["admin", "officer", "owner"] },
+        "badgeNumber": { "type": "string", "maxLength": 50 },
+        "phone": { "type": "string", "maxLength": 20 },
+        "assignedZone": { "type": "string", "maxLength": 100 },
+        "createdAt": { "type": "string", "maxLength": 50 }
+      },
+      "required": ["id", "email", "name", "role"]
+    },
+    "Vehicle": {
+      "title": "Vehicle",
+      "description": "Motor vehicle record linked to an owner",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "registrationNumber": { "type": "string", "maxLength": 20 },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerName": { "type": "string", "maxLength": 100 },
+        "vehicleType": { "type": "string", "enum": ["Car / Sedan", "SUV", "Two-Wheeler", "Commercial Truck", "Electric Bus", "Auto Rickshaw"] },
+        "makeModel": { "type": "string", "maxLength": 100 },
+        "chassisNumber": { "type": "string", "maxLength": 50 },
+        "engineNumber": { "type": "string", "maxLength": 50 },
+        "registrationDate": { "type": "string", "maxLength": 30 },
+        "fuelType": { "type": "string", "maxLength": 20 },
+        "insuranceValidTill": { "type": "string", "maxLength": 30 },
+        "pucValidTill": { "type": "string", "maxLength": 30 },
+        "status": { "type": "string", "enum": ["Active", "Flagged", "Suspended"] }
+      },
+      "required": ["id", "registrationNumber", "ownerId", "ownerName", "vehicleType"]
+    },
+    "Violation": {
+      "title": "Violation",
+      "description": "Traffic violation and challan record",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "challanNumber": { "type": "string", "maxLength": 30 },
+        "vehicleNumber": { "type": "string", "maxLength": 20 },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerName": { "type": "string", "maxLength": 100 },
+        "violationType": { "type": "string", "maxLength": 100 },
+        "sectionCode": { "type": "string", "maxLength": 50 },
+        "penaltyAmount": { "type": "number" },
+        "location": { "type": "string", "maxLength": 150 },
+        "dateTime": { "type": "string", "maxLength": 50 },
+        "officerId": { "type": "string", "maxLength": 128 },
+        "officerName": { "type": "string", "maxLength": 100 },
+        "status": { "type": "string", "enum": ["Pending", "Paid", "Under Appeal", "Disputed", "Dismissed"] },
+        "evidenceUrl": { "type": "string", "maxLength": 500 },
+        "description": { "type": "string", "maxLength": 500 }
+      },
+      "required": ["id", "challanNumber", "vehicleNumber", "ownerId", "violationType", "penaltyAmount", "location", "status"]
+    },
+    "Appeal": {
+      "title": "Appeal",
+      "description": "Dispute and appeal against a generated challan",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "challanNumber": { "type": "string", "maxLength": 30 },
+        "vehicleNumber": { "type": "string", "maxLength": 20 },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "applicantName": { "type": "string", "maxLength": 100 },
+        "reason": { "type": "string", "maxLength": 1000 },
+        "supportingEvidenceUrl": { "type": "string", "maxLength": 500 },
+        "status": { "type": "string", "enum": ["Submitted", "Under Review", "Approved", "Rejected"] },
+        "submissionDate": { "type": "string", "maxLength": 50 },
+        "reviewedBy": { "type": "string", "maxLength": 100 },
+        "reviewDate": { "type": "string", "maxLength": 50 },
+        "reviewNotes": { "type": "string", "maxLength": 500 }
+      },
+      "required": ["id", "challanNumber", "vehicleNumber", "ownerId", "applicantName", "reason", "status"]
+    },
+    "Payment": {
+      "title": "Payment",
+      "description": "Challan penalty settlement transaction",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "challanNumber": { "type": "string", "maxLength": 30 },
+        "vehicleNumber": { "type": "string", "maxLength": 20 },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "transactionId": { "type": "string", "maxLength": 50 },
+        "amount": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["UPI", "Debit/Credit Card", "Net Banking", "RoadWise Digital Wallet"] },
+        "status": { "type": "string", "enum": ["Success", "Pending", "Failed"] },
+        "timestamp": { "type": "string", "maxLength": 50 },
+        "payerName": { "type": "string", "maxLength": 100 },
+        "receiptNumber": { "type": "string", "maxLength": 50 }
+      },
+      "required": ["id", "challanNumber", "ownerId", "transactionId", "amount", "status"]
+    },
+    "Evidence": {
+      "title": "Evidence",
+      "description": "High-definition camera snapshot and violation proof",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "evidenceId": { "type": "string", "maxLength": 30 },
+        "challanNumber": { "type": "string", "maxLength": 30 },
+        "vehicleRegistration": { "type": "string", "maxLength": 20 },
+        "violationType": { "type": "string", "maxLength": 100 },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "location": { "type": "string", "maxLength": 150 },
+        "timestamp": { "type": "string", "maxLength": 50 },
+        "uploadedBy": { "type": "string", "maxLength": 100 },
+        "cameraDevice": { "type": "string", "maxLength": 100 },
+        "anprAccuracy": { "type": "string", "maxLength": 10 }
+      },
+      "required": ["id", "evidenceId", "challanNumber", "vehicleRegistration", "imageUrl"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "RoadWise registered user accounts"
+    },
+    "/vehicles/{vehicleId}": {
+      "schema": "Vehicle",
+      "description": "Motor vehicle registry records"
+    },
+    "/violations/{violationId}": {
+      "schema": "Violation",
+      "description": "Traffic violations and digital challans"
+    },
+    "/appeals/{appealId}": {
+      "schema": "Appeal",
+      "description": "Challan dispute appeals"
+    },
+    "/payments/{paymentId}": {
+      "schema": "Payment",
+      "description": "Fine settlement payment receipts"
+    },
+    "/evidence/{evidenceId}": {
+      "schema": "Evidence",
+      "description": "Digital camera and officer photographic proof"
+    }
+  }
+}

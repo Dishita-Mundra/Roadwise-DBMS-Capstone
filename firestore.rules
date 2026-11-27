@@ -1,0 +1,251 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isBootstrapAdmin() {
+      return isVerified() && request.auth.token.email == "komaljamui26@gmail.com";
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == "komaljamui26@gmail.com" ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isOfficer() {
+      return isVerified() && (
+        isAdmin() ||
+        exists(/databases/$(database)/documents/officers/$(request.auth.uid))
+      );
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['id', 'email', 'name', 'role']) &&
+        data.keys().hasOnly(['id', 'email', 'name', 'role', 'badgeNumber', 'phone', 'assignedZone', 'createdAt']) &&
+        isValidId(data.id) &&
+        data.email is string && data.email.size() <= 150 &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+        data.role in ['admin', 'officer', 'owner'] &&
+        (!('badgeNumber' in data) || (data.badgeNumber is string && data.badgeNumber.size() <= 50)) &&
+        (!('phone' in data) || (data.phone is string && data.phone.size() <= 20)) &&
+        (!('assignedZone' in data) || (data.assignedZone is string && data.assignedZone.size() <= 100)) &&
+        (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 50));
+    }
+
+    function isValidVehicle(data) {
+      return data.keys().hasAll(['id', 'registrationNumber', 'ownerId', 'ownerName', 'vehicleType']) &&
+        data.keys().hasOnly(['id', 'registrationNumber', 'ownerId', 'ownerName', 'vehicleType', 'makeModel', 'chassisNumber', 'engineNumber', 'registrationDate', 'fuelType', 'insuranceValidTill', 'pucValidTill', 'status']) &&
+        isValidId(data.id) &&
+        isValidId(data.ownerId) &&
+        data.registrationNumber is string && data.registrationNumber.size() >= 4 && data.registrationNumber.size() <= 20 &&
+        data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 100 &&
+        data.vehicleType in ['Car / Sedan', 'SUV', 'Two-Wheeler', 'Commercial Truck', 'Electric Bus', 'Auto Rickshaw'] &&
+        (!('makeModel' in data) || (data.makeModel is string && data.makeModel.size() <= 100)) &&
+        (!('chassisNumber' in data) || (data.chassisNumber is string && data.chassisNumber.size() <= 50)) &&
+        (!('engineNumber' in data) || (data.engineNumber is string && data.engineNumber.size() <= 50)) &&
+        (!('registrationDate' in data) || (data.registrationDate is string && data.registrationDate.size() <= 30)) &&
+        (!('fuelType' in data) || (data.fuelType is string && data.fuelType.size() <= 20)) &&
+        (!('insuranceValidTill' in data) || (data.insuranceValidTill is string && data.insuranceValidTill.size() <= 30)) &&
+        (!('pucValidTill' in data) || (data.pucValidTill is string && data.pucValidTill.size() <= 30)) &&
+        (!('status' in data) || data.status in ['Active', 'Flagged', 'Suspended']);
+    }
+
+    function isValidViolation(data) {
+      return data.keys().hasAll(['id', 'challanNumber', 'vehicleNumber', 'ownerId', 'violationType', 'penaltyAmount', 'location', 'status']) &&
+        data.keys().hasOnly(['id', 'challanNumber', 'vehicleNumber', 'ownerId', 'ownerName', 'violationType', 'sectionCode', 'penaltyAmount', 'location', 'dateTime', 'officerId', 'officerName', 'status', 'evidenceUrl', 'description']) &&
+        isValidId(data.id) &&
+        isValidId(data.ownerId) &&
+        data.challanNumber is string && data.challanNumber.size() <= 30 &&
+        data.vehicleNumber is string && data.vehicleNumber.size() <= 20 &&
+        data.violationType is string && data.violationType.size() <= 100 &&
+        data.penaltyAmount is number && data.penaltyAmount >= 0 &&
+        data.location is string && data.location.size() <= 150 &&
+        data.status in ['Pending', 'Paid', 'Under Appeal', 'Disputed', 'Dismissed'] &&
+        (!('ownerName' in data) || (data.ownerName is string && data.ownerName.size() <= 100)) &&
+        (!('sectionCode' in data) || (data.sectionCode is string && data.sectionCode.size() <= 50)) &&
+        (!('dateTime' in data) || (data.dateTime is string && data.dateTime.size() <= 50)) &&
+        (!('officerId' in data) || (data.officerId is string && data.officerId.size() <= 128)) &&
+        (!('officerName' in data) || (data.officerName is string && data.officerName.size() <= 100)) &&
+        (!('evidenceUrl' in data) || (data.evidenceUrl is string && data.evidenceUrl.size() <= 500)) &&
+        (!('description' in data) || (data.description is string && data.description.size() <= 500));
+    }
+
+    function isValidAppeal(data) {
+      return data.keys().hasAll(['id', 'challanNumber', 'vehicleNumber', 'ownerId', 'applicantName', 'reason', 'status']) &&
+        data.keys().hasOnly(['id', 'challanNumber', 'vehicleNumber', 'ownerId', 'applicantName', 'reason', 'supportingEvidenceUrl', 'status', 'submissionDate', 'reviewedBy', 'reviewDate', 'reviewNotes']) &&
+        isValidId(data.id) &&
+        isValidId(data.ownerId) &&
+        data.challanNumber is string && data.challanNumber.size() <= 30 &&
+        data.vehicleNumber is string && data.vehicleNumber.size() <= 20 &&
+        data.applicantName is string && data.applicantName.size() <= 100 &&
+        data.reason is string && data.reason.size() >= 5 && data.reason.size() <= 1000 &&
+        data.status in ['Submitted', 'Under Review', 'Approved', 'Rejected'] &&
+        (!('supportingEvidenceUrl' in data) || (data.supportingEvidenceUrl is string && data.supportingEvidenceUrl.size() <= 500)) &&
+        (!('submissionDate' in data) || (data.submissionDate is string && data.submissionDate.size() <= 50)) &&
+        (!('reviewedBy' in data) || (data.reviewedBy is string && data.reviewedBy.size() <= 100)) &&
+        (!('reviewDate' in data) || (data.reviewDate is string && data.reviewDate.size() <= 50)) &&
+        (!('reviewNotes' in data) || (data.reviewNotes is string && data.reviewNotes.size() <= 500));
+    }
+
+    function isValidPayment(data) {
+      return data.keys().hasAll(['id', 'challanNumber', 'ownerId', 'transactionId', 'amount', 'status']) &&
+        data.keys().hasOnly(['id', 'challanNumber', 'vehicleNumber', 'ownerId', 'transactionId', 'amount', 'paymentMethod', 'status', 'timestamp', 'payerName', 'receiptNumber']) &&
+        isValidId(data.id) &&
+        isValidId(data.ownerId) &&
+        data.challanNumber is string && data.challanNumber.size() <= 30 &&
+        data.transactionId is string && data.transactionId.size() <= 50 &&
+        data.amount is number && data.amount > 0 &&
+        data.status in ['Success', 'Pending', 'Failed'] &&
+        (!('vehicleNumber' in data) || (data.vehicleNumber is string && data.vehicleNumber.size() <= 20)) &&
+        (!('paymentMethod' in data) || data.paymentMethod in ['UPI', 'Debit/Credit Card', 'Net Banking', 'RoadWise Digital Wallet']) &&
+        (!('timestamp' in data) || (data.timestamp is string && data.timestamp.size() <= 50)) &&
+        (!('payerName' in data) || (data.payerName is string && data.payerName.size() <= 100)) &&
+        (!('receiptNumber' in data) || (data.receiptNumber is string && data.receiptNumber.size() <= 50));
+    }
+
+    function isValidEvidence(data) {
+      return data.keys().hasAll(['id', 'evidenceId', 'challanNumber', 'vehicleRegistration', 'imageUrl']) &&
+        data.keys().hasOnly(['id', 'evidenceId', 'challanNumber', 'vehicleRegistration', 'violationType', 'imageUrl', 'location', 'timestamp', 'uploadedBy', 'cameraDevice', 'anprAccuracy']) &&
+        isValidId(data.id) &&
+        data.evidenceId is string && data.evidenceId.size() <= 30 &&
+        data.challanNumber is string && data.challanNumber.size() <= 30 &&
+        data.vehicleRegistration is string && data.vehicleRegistration.size() <= 20 &&
+        data.imageUrl is string && data.imageUrl.size() <= 500 &&
+        (!('violationType' in data) || (data.violationType is string && data.violationType.size() <= 100)) &&
+        (!('location' in data) || (data.location is string && data.location.size() <= 150)) &&
+        (!('timestamp' in data) || (data.timestamp is string && data.timestamp.size() <= 50)) &&
+        (!('uploadedBy' in data) || (data.uploadedBy is string && data.uploadedBy.size() <= 100)) &&
+        (!('cameraDevice' in data) || (data.cameraDevice is string && data.cameraDevice.size() <= 100)) &&
+        (!('anprAccuracy' in data) || (data.anprAccuracy is string && data.anprAccuracy.size() <= 10));
+    }
+
+    // Default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Admin records
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (isOwner(adminId) || isAdmin());
+      allow list: if isBootstrapAdmin();
+      allow create, update, delete: if isValidId(adminId) && isAdmin();
+    }
+
+    // Officers lookup
+    match /officers/{officerId} {
+      allow get: if isValidId(officerId) && (isOwner(officerId) || isAdmin());
+      allow list: if isBootstrapAdmin();
+      allow create, update, delete: if isValidId(officerId) && isAdmin();
+    }
+
+    // Users collection (PII isolated to owner or admin)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isBootstrapAdmin() || (isSignedIn() && existing().id == request.auth.uid);
+      allow create: if isVerified() && isValidId(userId) && isValidUser(incoming()) && (
+        isAdmin() ||
+        (isOwner(userId) && incoming().id == request.auth.uid && incoming().role == 'owner')
+      );
+      allow update: if isVerified() && isValidId(userId) && isValidUser(incoming()) && (
+        isAdmin() ||
+        (
+          isOwner(userId) &&
+          incoming().id == existing().id &&
+          incoming().role == existing().role &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'phone', 'assignedZone'])
+        )
+      );
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // Vehicles collection
+    match /vehicles/{vehicleId} {
+      allow get: if isValidId(vehicleId) && (isAdmin() || isOfficer() || (isSignedIn() && existing().ownerId == request.auth.uid));
+      allow list: if isBootstrapAdmin() || (isSignedIn() && existing().ownerId == request.auth.uid);
+      allow create: if isVerified() && isValidId(vehicleId) && isValidVehicle(incoming()) && (
+        isAdmin() || isOfficer() || incoming().ownerId == request.auth.uid
+      );
+      allow update: if isVerified() && isValidId(vehicleId) && isValidVehicle(incoming()) && (
+        isAdmin() ||
+        (isOfficer() && incoming().ownerId == existing().ownerId && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'insuranceValidTill', 'pucValidTill'])) ||
+        (isSignedIn() && existing().ownerId == request.auth.uid && incoming().ownerId == existing().ownerId && incoming().diff(existing()).affectedKeys().hasOnly(['makeModel', 'insuranceValidTill', 'pucValidTill']))
+      );
+      allow delete: if isValidId(vehicleId) && isAdmin();
+    }
+
+    // Violations collection
+    match /violations/{violationId} {
+      allow get: if isValidId(violationId) && (isAdmin() || isOfficer() || (isSignedIn() && existing().ownerId == request.auth.uid));
+      allow list: if isBootstrapAdmin() || (isSignedIn() && existing().ownerId == request.auth.uid);
+      allow create: if isVerified() && isValidId(violationId) && isValidViolation(incoming()) && (isOfficer() || isAdmin());
+      allow update: if isVerified() && isValidId(violationId) && isValidViolation(incoming()) && (
+        isAdmin() ||
+        (isOfficer() && existing().status != 'Dismissed' && existing().status != 'Paid' && incoming().ownerId == existing().ownerId && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'description', 'evidenceUrl'])) ||
+        (isSignedIn() && existing().ownerId == request.auth.uid && existing().status == 'Pending' && incoming().status in ['Paid', 'Under Appeal'] && incoming().ownerId == existing().ownerId && incoming().diff(existing()).affectedKeys().hasOnly(['status']))
+      );
+      allow delete: if isValidId(violationId) && isAdmin();
+    }
+
+    // Appeals collection
+    match /appeals/{appealId} {
+      allow get: if isValidId(appealId) && (isAdmin() || isOfficer() || (isSignedIn() && existing().ownerId == request.auth.uid));
+      allow list: if isBootstrapAdmin() || (isSignedIn() && existing().ownerId == request.auth.uid);
+      allow create: if isVerified() && isValidId(appealId) && isValidAppeal(incoming()) && incoming().ownerId == request.auth.uid && incoming().status == 'Submitted';
+      allow update: if isVerified() && isValidId(appealId) && isValidAppeal(incoming()) && (
+        isAdmin() ||
+        (isOfficer() && existing().status in ['Submitted', 'Under Review'] && incoming().ownerId == existing().ownerId && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reviewedBy', 'reviewDate', 'reviewNotes']))
+      );
+      allow delete: if isValidId(appealId) && isAdmin();
+    }
+
+    // Payments collection
+    match /payments/{paymentId} {
+      allow get: if isValidId(paymentId) && (isAdmin() || isOfficer() || (isSignedIn() && existing().ownerId == request.auth.uid));
+      allow list: if isBootstrapAdmin() || (isSignedIn() && existing().ownerId == request.auth.uid);
+      allow create: if isVerified() && isValidId(paymentId) && isValidPayment(incoming()) && (
+        isAdmin() || incoming().ownerId == request.auth.uid
+      );
+      allow update, delete: if isValidId(paymentId) && isAdmin();
+    }
+
+    // Evidence collection
+    match /evidence/{evidenceId} {
+      allow get: if isValidId(evidenceId) && (isAdmin() || isOfficer());
+      allow list: if isBootstrapAdmin();
+      allow create: if isVerified() && isValidId(evidenceId) && isValidEvidence(incoming()) && (isOfficer() || isAdmin());
+      allow update: if isVerified() && isValidId(evidenceId) && isValidEvidence(incoming()) && (isOfficer() || isAdmin());
+      allow delete: if isValidId(evidenceId) && isAdmin();
+    }
+
+    // Connection testing
+    match /test/{docId} {
+      allow get: if isValidId(docId);
+      allow list, write: if false;
+    }
+  }
+}
